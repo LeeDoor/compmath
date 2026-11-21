@@ -1,4 +1,4 @@
-"""Решение транспортной задачи методом северо-западного угла и потенциалов."""
+"""Решение транспортной задачи двумя методами начального распределения и методом потенциалов."""
 
 import re
 from collections import deque
@@ -177,6 +177,41 @@ def _northwest_corner(
 
     # Положительные перевозки задают базисные клетки. При вырожденном плане
     # их может быть меньше rows + columns - 1, поэтому добавляем нулевые клетки.
+    basic = allocations > 0
+    _add_zero_basic_cells(basic)
+    return allocations, basic
+
+
+def _least_cost(
+    costs: np.ndarray, supply: np.ndarray, demand: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
+    allocations = np.zeros((len(supply), len(demand)))
+    remaining_supply = supply.copy()
+    remaining_demand = demand.copy()
+    active_rows = remaining_supply > _TOLERANCE
+    active_columns = remaining_demand > _TOLERANCE
+
+    while active_rows.any() and active_columns.any():
+        available_costs = np.where(
+            active_rows[:, np.newaxis] & active_columns[np.newaxis, :],
+            costs,
+            np.inf,
+        )
+        row, column = np.unravel_index(
+            np.argmin(available_costs), available_costs.shape
+        )
+        amount = min(remaining_supply[row], remaining_demand[column])
+        allocations[row, column] += amount
+        remaining_supply[row] -= amount
+        remaining_demand[column] -= amount
+
+        if np.isclose(remaining_supply[row], 0, atol=_TOLERANCE):
+            remaining_supply[row] = 0
+            active_rows[row] = False
+        if np.isclose(remaining_demand[column], 0, atol=_TOLERANCE):
+            remaining_demand[column] = 0
+            active_columns[column] = False
+
     basic = allocations > 0
     _add_zero_basic_cells(basic)
     return allocations, basic
@@ -479,33 +514,20 @@ def _display_solution(
     report.add(f"Минимальная стоимость перевозок: {_format_number(total_cost)}")
 
 
-def _solve_transport_impl(
-    costs: npt.ArrayLike,
-    supply: npt.ArrayLike,
-    demand: npt.ArrayLike,
-    *,
+def _optimize_transport(
+    problem: _ClosedProblem,
+    allocations: np.ndarray,
+    basic: np.ndarray,
+    initial_title: str,
     report: StepReport,
 ) -> np.matrix:
-    """Find a minimum-cost transportation plan using the lecture's potentials method."""
-    # Подготовка: преобразуем входы к числам, балансируем задачу и строим
-    # допустимый начальный план правилом северо-западного угла.
-    costs, supply, demand = _validate_arguments(costs, supply, demand)
-    problem = _close_problem(costs, supply, demand, report)
-    allocations, basic = _northwest_corner(problem.supply, problem.demand)
-    _display_table(
-        problem, allocations, "Шаг 1. Метод северо-западного угла", report
-    )
+    _display_table(problem, allocations, initial_title, report)
 
-    # Начальный план уже выведен как шаг 1, поэтому первая проверка потенциалов
-    # и последующие улучшения нумеруются начиная со шага 2.
     iteration = 2
     while True:
-        # На текущем базисе восстанавливаем потенциалы и считаем оценки всех
-        # свободных клеток. Они указывают, можно ли удешевить план.
         potentials = _calculate_potentials(problem.costs, basic)
         entering = _select_entering_cell(potentials.reduced_costs, basic)
         if entering is None:
-            # Все оценки неотрицательны: условие оптимальности выполнено.
             _display_potential_step(
                 iteration,
                 problem,
@@ -517,9 +539,6 @@ def _solve_transport_impl(
             )
             break
 
-        # Выбранная свободная клетка входит в базис. Добавление её к базисному
-        # дереву задаёт цикл, по которому можно изменить перевозки, не нарушив
-        # балансы складов и потребителей.
         cycle = _find_cycle(basic, entering)
         _display_potential_step(
             iteration,
@@ -531,15 +550,49 @@ def _solve_transport_impl(
             report,
             cycle,
         )
-        # Перераспределяем поток по циклу и удаляем из базиса клетку, ставшую
-        # нулевой; затем на следующей итерации пересчитываем потенциалы.
         amount = _redistribute(allocations, basic, problem.costs, cycle)
         report.add(f"Величина перераспределения Δx={_format_number(amount)}.")
         iteration += 1
 
-    # После достижения оптимальности суммируем тариф × объём каждой перевозки.
     _display_solution(problem, allocations, report)
     return np.matrix(allocations)
+
+
+def _solve_transport_impl(
+    costs: npt.ArrayLike,
+    supply: npt.ArrayLike,
+    demand: npt.ArrayLike,
+    *,
+    report: StepReport,
+) -> np.matrix:
+    costs, supply, demand = _validate_arguments(costs, supply, demand)
+    problem = _close_problem(costs, supply, demand, report)
+
+    report.add("\nРЕШЕНИЕ 1. Метод северо-западного угла")
+    northwest_allocations, northwest_basic = _northwest_corner(
+        problem.supply, problem.demand
+    )
+    northwest_result = _optimize_transport(
+        problem,
+        northwest_allocations,
+        northwest_basic,
+        "Шаг 1. Метод северо-западного угла",
+        report,
+    )
+
+    report.add("\nРЕШЕНИЕ 2. Метод наименьшей стоимости")
+    least_cost_allocations, least_cost_basic = _least_cost(
+        problem.costs, problem.supply, problem.demand
+    )
+    _optimize_transport(
+        problem,
+        least_cost_allocations,
+        least_cost_basic,
+        "Шаг 1. Метод наименьшей стоимости",
+        report,
+    )
+
+    return northwest_result
 
 
 def solve_transport(
