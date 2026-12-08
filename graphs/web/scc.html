@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Алгоритм Тарьяна — SCC</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/scc.js" defer></script>
+  </head>
+  <body>
+    <main class="scc-page">
+      <a class="back-button" href="/">← Главное меню</a>
+      <header class="scc-heading">
+        <p class="eyebrow">Задание 1 · ориентированные графы</p>
+        <h1>Сильно связные компоненты</h1>
+      </header>
+
+      <section class="graph-card" aria-label="Редактор графа">
+        <div class="editor-toolbar">
+          <div class="tool-group">
+            <button type="button" class="tool-button" id="add-vertex" title="Создать вершину" aria-label="Создать вершину"><span aria-hidden="true">＋</span><span>Создать вершину</span></button>
+            <button type="button" class="tool-button danger-button" id="delete-vertex" title="Удалить выбранную вершину" aria-label="Удалить выбранную вершину" disabled><span aria-hidden="true">🗑</span><span>Удалить выбранную</span></button>
+          </div>
+          <div class="tool-group run-group">
+            <label class="speed-control">Скорость <input id="speed" type="range" min="1" max="5" value="3"><span id="speed-label">Обычная</span></label>
+            <button type="button" class="tool-button primary-button" id="run-algorithm" title="Запустить алгоритм" aria-label="Запустить алгоритм"><span aria-hidden="true">▶</span><span>Запустить алгоритм</span></button>
+          </div>
+        </div>
+        <p class="editor-hint" id="editor-hint">Выберите две вершины по очереди, чтобы добавить или удалить ориентированное ребро.</p>
+        <div class="graph-scroll">
+          <svg id="graph" class="graph-canvas" viewBox="0 0 900 520" role="img" aria-label="Редактор ориентированного графа"></svg>
+        </div>
+        <div class="legend">
+          <span><i class="legend-dot current"></i>Обрабатывается</span>
+          <span><i class="legend-dot stack"></i>В стеке Тарьяна</span>
+          <span><i class="legend-dot complete"></i>Компонента найдена</span>
+          <span><i class="legend-line active-edge"></i>Текущее ребро</span>
+        </div>
+      </section>
+
+      <section class="algorithm-panel">
+        <div class="step-header"><div><p class="eyebrow">Пошаговая работа</p><h2 id="step-title">Граф готов к обходу</h2></div><div class="step-controls"><button type="button" id="previous-step" class="secondary-button" disabled>← Назад</button><button type="button" id="next-step" class="secondary-button" disabled>Следующий шаг →</button></div></div>
+        <p id="step-description" class="step-description"></p>
+        <div id="step-progress" class="step-progress" aria-live="polite">Алгоритм не запущен</div>
+        <div class="state-grid">
+          <section class="state-card"><h3>Стек Тарьяна</h3><div id="stack-view" class="stack-view"><span class="muted">пуст</span></div></section>
+          <section class="state-card"><h3>Индексы и lowlink</h3><div class="table-scroll"><table class="state-table"><thead><tr><th>Вершина</th><th>index</th><th>low</th><th>Состояние</th></tr></thead><tbody id="vertex-state"><tr><td colspan="4" class="muted">Ожидает запуска</td></tr></tbody></table></div></section>
+          <section class="state-card components-card"><h3>Найденные компоненты</h3><div id="components-view" class="component-list"><span class="muted">Пока не найдены</span></div></section>
+        </div>
+      </section>
+
+      <section class="algorithm-panel benchmark-panel">
+        <div class="benchmark-heading"><div><p class="eyebrow">Эксперимент</p><h2>Тарьян и Косараю</h2><p>Сгенерировать случайные ориентированные графы разных размеров и плотности, затем сравнить время работы и число проходов DFS.</p></div><button type="button" class="tool-button primary-button" id="run-benchmark"><span aria-hidden="true">▷</span><span>Запустить эксперимент</span></button></div>
+        <p id="benchmark-status" class="step-progress">Размеры: 1000, 5000, 10000 вершин. Плотности рёбер: 0,02%, 0,1%, 0,5%.</p>
+        <div class="table-scroll"><table class="benchmark-table"><thead><tr><th>Вершины</th><th>Плотность</th><th>Рёбра</th><th>SCC</th><th>Тарьян</th><th>DFS</th><th>Косараю</th><th>DFS</th></tr></thead><tbody id="benchmark-results"><tr><td colspan="8" class="muted">Эксперимент ещё не запускался</td></tr></tbody></table></div>
+      </section>
+
+      <section class="condensation-card">
+        <div><p class="eyebrow">Результат</p><h2>Конденсация графа</h2></div>
+        <div class="graph-scroll condensation-scroll"><svg id="condensation" class="condensation-canvas" viewBox="0 0 900 240" role="img" aria-label="Конденсация графа"></svg></div>
+      </section>
+    </main>
+  </body>
+</html>

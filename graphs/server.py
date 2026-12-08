@@ -17,6 +17,10 @@ class GraphsHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = urlsplit(self.path).path
+        if path == "/scc":
+            path = "/scc.html"
+        elif path == "/theory":
+            path = "/theory.html"
         relative_path = "index.html" if path == "/" else unquote(path.lstrip("/"))
         file_path = (WEB_ROOT / relative_path).resolve()
         try:
