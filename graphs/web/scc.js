@@ -198,6 +198,8 @@ function snapshot(data, title, description) {
 function runTarjan() {
   if (!graph.nodes.size) return;
   stopPlayback();
+  steps = [];
+  stepIndex = -1;
   const index = {};
   const low = {};
   const onStack = new Set();
@@ -224,60 +226,50 @@ function runTarjan() {
     treeEdges: [...treeEdges],
   }, title, description);
 
-  for (const root of graph.nodes.keys()) {
-    if (index[root] !== undefined) continue;
-    index[root] = low[root] = nextIndex++;
-    stack.push(root);
-    onStack.add(root);
-    save(root, null, `Открываем вершину ${root}`, `Присваиваем index[${root}] = low[${root}] = ${index[root]} и помещаем вершину в стек Тарьяна.`);
-    const frames = [{ vertex: root, nextNeighbor: 0, parent: null }];
+  function strongConnect(v) {
+    index[v] = low[v] = nextIndex++;
+    stack.push(v);
+    onStack.add(v);
+    save(v, null, `Открываем вершину ${v}`, `Присваиваем index[${v}] = low[${v}] = ${index[v]} и помещаем вершину в стек Тарьяна.`);
 
-    while (frames.length) {
-      const frame = frames[frames.length - 1];
-      const v = frame.vertex;
-      const list = neighbors.get(v);
-      if (frame.nextNeighbor < list.length) {
-        const w = list[frame.nextNeighbor++];
-        if (index[w] === undefined) {
-          treeEdges.add(keyOf(v, w));
-          save(v, [v, w], `Идём по ребру ${v} → ${w}`, `Вершина ${w} ещё не посещена. Это ребро дерева DFS, поэтому начинаем обход из ${w}.`);
-          index[w] = low[w] = nextIndex++;
-          stack.push(w);
-          onStack.add(w);
-          save(w, null, `Открываем вершину ${w}`, `Присваиваем index[${w}] = low[${w}] = ${index[w]} и помещаем вершину в стек.`);
-          frames.push({ vertex: w, nextNeighbor: 0, parent: v });
-        } else if (onStack.has(w)) {
-          const before = low[v];
-          low[v] = Math.min(low[v], index[w]);
-          save(v, [v, w], `Проверяем ребро ${v} → ${w}`, `Вершина ${w} ещё в стеке. low[${v}] = min(${before}, index[${w}] = ${index[w]}) = ${low[v]}.`);
-        } else {
-          save(v, [v, w], `Проверяем ребро ${v} → ${w}`, `Вершина ${w} уже принадлежит найденной компоненте и не находится в стеке, поэтому low[${v}] не меняется.`);
-        }
-        continue;
-      }
+    for (const w of neighbors.get(v)) {
+      if (index[w] === undefined) {
+        treeEdges.add(keyOf(v, w));
+        save(v, [v, w], `Идём по ребру ${v} → ${w}`, `Вершина ${w} ещё не посещена. Это ребро дерева DFS, поэтому начинаем обход из ${w}.`);
 
-      frames.pop();
-      if (frame.parent !== null) {
-        const parent = frame.parent;
-        const before = low[parent];
-        low[parent] = Math.min(low[parent], low[v]);
-        save(parent, [parent, v], `Возврат из ${v} в ${parent}`, `Обновляем low[${parent}] = min(${before}, low[${v}] = ${low[v]}) = ${low[parent]}.`);
-      }
-      if (low[v] === index[v]) {
-        const component = [];
-        let popped;
-        do {
-          popped = stack.pop();
-          onStack.delete(popped);
-          component.push(popped);
-        } while (popped !== v);
-        component.sort((a, b) => a - b);
-        components.push(component);
-        save(v, null, `Найдена компонента ${components.length}`, `low[${v}] = index[${v}] = ${index[v]}. Снимаем вершины со стека до ${v}: {${component.join(", ")}}.`);
+        // Рекурсивный вызов соответствует strongConnect(w) в псевдокоде.
+        strongConnect(w);
+
+        const before = low[v];
+        low[v] = Math.min(low[v], low[w]);
+        save(v, [v, w], `Возврат из ${w} в ${v}`, `Обновляем low[${v}] = min(${before}, low[${w}] = ${low[w]}) = ${low[v]}.`);
+      } else if (onStack.has(w)) {
+        const before = low[v];
+        low[v] = Math.min(low[v], index[w]);
+        save(v, [v, w], `Проверяем ребро ${v} → ${w}`, `Вершина ${w} ещё в стеке. low[${v}] = min(${before}, index[${w}] = ${index[w]}) = ${low[v]}.`);
       } else {
-        save(v, null, `Завершили обход вершины ${v}`, `low[${v}] = ${low[v]} < index[${v}] = ${index[v]}, поэтому компоненту пока не закрываем.`);
+        save(v, [v, w], `Проверяем ребро ${v} → ${w}`, `Вершина ${w} уже принадлежит найденной компоненте и не находится в стеке, поэтому low[${v}] не меняется.`);
       }
     }
+
+    if (low[v] === index[v]) {
+      const component = [];
+      let popped;
+      do {
+        popped = stack.pop();
+        onStack.delete(popped);
+        component.push(popped);
+      } while (popped !== v);
+      component.sort((a, b) => a - b);
+      components.push(component);
+      save(v, null, `Найдена компонента ${components.length}`, `low[${v}] = index[${v}] = ${index[v]}. Снимаем вершины со стека до ${v}: {${component.join(", ")}}.`);
+    } else {
+      save(v, null, `Завершили обход вершины ${v}`, `low[${v}] = ${low[v]} < index[${v}] = ${index[v]}, поэтому компоненту пока не закрываем.`);
+    }
+  }
+
+  for (const v of graph.nodes.keys()) {
+    if (index[v] === undefined) strongConnect(v);
   }
   save(null, null, "Обход завершён", `Алгоритм закончил обход. Найдено компонент: ${components.length}. Каждая вершина извлечена ровно один раз.`);
   finalComponents = components.map((part) => [...part]);
