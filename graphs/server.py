@@ -3,20 +3,37 @@
 from __future__ import annotations
 
 import argparse
+import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import mimetypes
+from json import JSONDecodeError
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from floyd_warshall import floyd_warshall_trace
+
 
 WEB_ROOT = Path(__file__).parent / "web"
+MAX_REQUEST_SIZE = 2 * 1024 * 1024
 
 
 class GraphsHandler(BaseHTTPRequestHandler):
     server_version = "GraphsHTTP/1.0"
 
+    def _send_json(self, status: int, payload: dict[str, object]) -> None:
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self) -> None:
         path = urlsplit(self.path).path
+        if path.startswith("/api/"):
+            self._send_json(404, {"error": "API endpoint not found."})
+            return
         relative_path = "index.html" if path == "/" else unquote(path.lstrip("/"))
         file_path = (WEB_ROOT / relative_path).resolve()
         try:
@@ -40,6 +57,55 @@ class GraphsHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_POST(self) -> None:
+        if urlsplit(self.path).path != "/api/floyd-warshall":
+            self._send_json(404, {"error": "API endpoint not found."})
+            return
+
+        try:
+            content_length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            self._send_json(400, {"error": "Invalid Content-Length header."})
+            return
+        if content_length < 0 or content_length > MAX_REQUEST_SIZE:
+            self._send_json(413, {"error": "Request body is too large."})
+            return
+
+        try:
+            payload = json.loads(self.rfile.read(content_length).decode("utf-8"))
+            matrix = payload["matrix"]
+            source = payload["source"]
+            target = payload["target"]
+            if (
+                isinstance(source, bool)
+                or not isinstance(source, int)
+                or isinstance(target, bool)
+                or not isinstance(target, int)
+            ):
+                raise ValueError("Индексы начальной и конечной вершин должны быть целыми.")
+            distances, next_hop, trace = floyd_warshall_trace(matrix, source, target)
+            path = trace[-1]["path"]
+        except (
+            JSONDecodeError,
+            UnicodeDecodeError,
+            KeyError,
+            TypeError,
+            ValueError,
+            IndexError,
+        ) as error:
+            self._send_json(400, {"error": str(error) or "Invalid JSON request."})
+            return
+
+        self._send_json(
+            200,
+            {
+                "distances": distances,
+                "path": path,
+                "distance": distances[source][target],
+                "trace": trace,
+            },
+        )
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Запустить меню алгоритмов на графах.")
@@ -48,11 +114,11 @@ def main() -> None:
     args = parser.parse_args()
 
     server = ThreadingHTTPServer((args.host, args.port), GraphsHandler)
-    print(f"Откройте http://{args.host}:{args.port}")
+    print(f"Open http://{args.host}:{args.port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nСервер остановлен.")
+        print("\nServer stopped.")
     finally:
         server.server_close()
 

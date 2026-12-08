@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Алгоритм Флойда-Уоршелла</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/floyd-warshall.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <a class="back-button" href="/">← К списку алгоритмов</a>
+      <h1>Алгоритм Флойда-Уоршелла</h1>
+      <p class="algorithm-intro">
+        Находит кратчайшие расстояния между всеми парами вершин. Отрицательные
+        веса разрешены, если в графе нет отрицательных циклов.
+      </p>
+      <form id="floyd-form">
+        <div class="graph-controls">
+          <label for="vertex-count">Число вершин
+            <input id="vertex-count" type="number" min="2" max="15" value="5">
+          </label>
+          <button id="resize-matrix" type="button">Применить размер</button>
+          <button id="example-button" type="button">Загрузить пример</button>
+        </div>
+        <p class="input-hint">
+          Заполните таблицу весами рёбер. Пустая ячейка означает отсутствие ребра;
+          отрицательные веса поддерживаются. Для текстового ввода используйте
+          строки чисел, а «-» — для отсутствующего ребра.
+        </p>
+        <div id="matrix-editor" class="matrix-editor" aria-label="Редактор матрицы смежности"></div>
+        <details class="text-matrix">
+          <summary>Ввести или посмотреть матрицу текстом</summary>
+          <label for="matrix-input">Матрица смежности — строка на вершину</label>
+          <textarea id="matrix-input" rows="7" spellcheck="false" required></textarea>
+        </details>
+        <div class="dimensions graph-controls">
+          <label for="source-input">Из вершины
+            <input id="source-input" type="number" min="1" value="1" required>
+          </label>
+          <label for="target-input">В вершину
+            <input id="target-input" type="number" min="1" value="3" required>
+          </label>
+          <button type="submit">Вычислить кратчайшие пути</button>
+        </div>
+      </form>
+      <section id="result" class="algorithm-result" aria-live="polite"></section>
+      <section class="experiment-panel" aria-labelledby="experiment-heading">
+        <h2 id="experiment-heading">Сравнение скорости алгоритмов</h2>
+        <p class="input-hint">
+          Каждый запуск генерирует разреженные графы с неотрицательными весами.
+          Дейкстра запускается из каждой вершины. Первый прогрев не входит в
+          измерения; график строится по времени, измеренному сейчас в вашем браузере.
+        </p>
+        <div class="experiment-controls">
+          <label for="benchmark-repeats">Повторов на размер
+            <input id="benchmark-repeats" type="number" min="2" max="7" value="3">
+          </label>
+          <button id="run-experiment" type="button">Показать эксперимент</button>
+        </div>
+        <p id="experiment-status" class="algorithm-result-text" aria-live="polite"></p>
+        <div id="experiment-result" class="algorithm-result-scroll"></div>
+      </section>
+    </main>
+  </body>
+</html>
