@@ -525,7 +525,7 @@ async function runBenchmark() {
       const kosarajuCount = kosarajuComponentCount(adjacency);
       const kosarajuMs = performance.now() - startKosaraju;
       const row = document.createElement("tr");
-      row.innerHTML = `<th>${size.toLocaleString("ru-RU")}</th><td>${(density * 100).toFixed(2)}%</td><td>${edgeCount.toLocaleString("ru-RU")}</td><td>${tarjanCount} / ${kosarajuCount}</td><td>${tarjanMs.toFixed(2)} мс</td><td>1</td><td>${kosarajuMs.toFixed(2)} мс</td><td>2</td>`;
+      row.innerHTML = `<th>${size.toLocaleString("ru-RU")}</th><td>${(density * 100).toFixed(2)}%</td><td>${edgeCount.toLocaleString("ru-RU")}</td><td>${tarjanCount} / ${kosarajuCount}</td><td>${tarjanMs.toFixed(2)} мс</td><td>${kosarajuMs.toFixed(2)} мс</td>`;
       results.append(row);
     }
     status.textContent = "Эксперимент завершён. В столбце SCC показаны результаты Тарьяна / Косараю.";
