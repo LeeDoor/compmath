@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Алгоритм Карзанова — максимальный поток</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/karzanov.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <a class="back-button" href="/">← К списку алгоритмов</a>
+      <h1>Алгоритм Карзанова</h1>
+      <p class="algorithm-intro">
+        Предпотоковый метод Карзанова находит максимальный поток с помощью
+        проталкивания избытков и перемаркировки вершин.
+      </p>
+
+      <section class="flow-editor" aria-labelledby="network-heading">
+        <h2 id="network-heading">Задать сеть</h2>
+        <div class="graph-controls">
+          <label for="flow-vertices">Вершин
+            <input id="flow-vertices" type="number" min="2" max="25" value="6">
+          </label>
+          <label for="flow-source">Исток
+            <select id="flow-source"></select>
+          </label>
+          <label for="flow-sink">Сток
+            <select id="flow-sink"></select>
+          </label>
+          <button id="apply-vertices" type="button">Применить число вершин</button>
+          <button id="flow-example" type="button">Загрузить пример</button>
+        </div>
+        <p class="input-hint">Добавьте ориентированные рёбра и целые пропускные способности. Параллельные рёбра разрешены; петли не используются. Номера вершин начинаются с 1.</p>
+        <div class="algorithm-result-scroll">
+          <table class="flow-input-table">
+            <thead>
+              <tr><th>Откуда</th><th>Куда</th><th>Пропускная способность</th><th>Действие</th></tr>
+            </thead>
+            <tbody id="flow-edges"></tbody>
+          </table>
+        </div>
+        <div class="flow-actions">
+          <button id="add-flow-edge" type="button">Добавить ребро</button>
+          <button id="calculate-flow" type="button">Вычислить максимальный поток</button>
+        </div>
+        <p id="flow-error" class="error" aria-live="polite"></p>
+      </section>
+      <section id="flow-result" class="algorithm-result" aria-live="polite"></section>
+
+      <section class="experiment-panel" aria-labelledby="max-flow-experiment-heading">
+        <h2 id="max-flow-experiment-heading">Эксперимент: сравнение алгоритмов</h2>
+        <p class="input-hint">Сравниваются алгоритм Карзанова (предпотоковый метод проталкивания и перемаркировки), алгоритм Диница и алгоритм Эдмондса—Карпа (поиск увеличивающего пути в ширину) на ориентированных сетях с целыми положительными пропускными способностями. В сетях E=4V или E=8V; в каждой есть цепь от истока до стока. Для каждого повтора создаётся новая сеть, а каждый алгоритм измеряется на ней несколько раз. Перед замерами алгоритмы прогреваются; расчёты выполняются в фоновом потоке, поэтому страница остаётся отзывчивой.</p>
+        <div class="experiment-controls">
+          <label for="flow-repeats">Повторов на конфигурацию
+            <input id="flow-repeats" type="number" min="2" max="7" value="3">
+          </label>
+          <button id="run-flow-experiment" type="button">Показать эксперимент</button>
+        </div>
+        <p id="flow-experiment-status" class="algorithm-result-text" aria-live="polite"></p>
+        <div id="flow-experiment-result" class="algorithm-result-scroll"></div>
+      </section>
+    </main>
+  </body>
+</html>
