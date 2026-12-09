@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from floyd_warshall import floyd_warshall_trace
+from max_flow import ford_fulkerson, karzanov, validate_network
 
 
 WEB_ROOT = Path(__file__).parent / "web"
@@ -58,7 +59,11 @@ class GraphsHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self) -> None:
-        if urlsplit(self.path).path != "/api/floyd-warshall":
+        path = urlsplit(self.path).path
+        if path == "/api/max-flow":
+            self._handle_max_flow()
+            return
+        if path != "/api/floyd-warshall":
             self._send_json(404, {"error": "API endpoint not found."})
             return
 
@@ -103,6 +108,66 @@ class GraphsHandler(BaseHTTPRequestHandler):
                 "path": path,
                 "distance": distances[source][target],
                 "trace": trace,
+            },
+        )
+
+    def _handle_max_flow(self) -> None:
+        try:
+            content_length = int(self.headers.get("Content-Length", ""))
+        except ValueError:
+            self._send_json(400, {"error": "Invalid Content-Length header."})
+            return
+        if content_length < 0 or content_length > MAX_REQUEST_SIZE:
+            self._send_json(413, {"error": "Request body is too large."})
+            return
+
+        try:
+            payload = json.loads(self.rfile.read(content_length).decode("utf-8"))
+            if not isinstance(payload, dict):
+                raise ValueError("Request body must be a JSON object.")
+            vertices = payload["vertices"]
+            edges = payload["edges"]
+            source = payload["source"]
+            sink = payload["sink"]
+            validated_edges = validate_network(vertices, edges, source, sink)
+            karzanov_result = karzanov(
+                vertices,
+                [
+                    {"from": start, "to": end, "capacity": capacity}
+                    for start, end, capacity in validated_edges
+                ],
+                source,
+                sink,
+            )
+            ford_result = ford_fulkerson(
+                vertices,
+                [
+                    {"from": start, "to": end, "capacity": capacity}
+                    for start, end, capacity in validated_edges
+                ],
+                source,
+                sink,
+            )
+            if karzanov_result["value"] != ford_result["value"]:
+                raise RuntimeError("Алгоритмы вернули разные значения потока.")
+        except (
+            JSONDecodeError,
+            UnicodeDecodeError,
+            KeyError,
+            TypeError,
+            ValueError,
+        ) as error:
+            self._send_json(400, {"error": str(error) or "Invalid JSON request."})
+            return
+
+        self._send_json(
+            200,
+            {
+                "vertices": vertices,
+                "source": source,
+                "sink": sink,
+                "karzanov": karzanov_result,
+                "ford_fulkerson": ford_result,
             },
         )
 

@@ -548,6 +548,146 @@ circle.chart-cubic {
   padding: 8px;
 }
 
+.theory-panel,
+.flow-editor {
+  max-width: 1000px;
+  margin: 18px auto;
+  padding: 16px;
+  border: 1px solid #c9d4c8;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 4px 12px #243d2d0d;
+}
+
+.theory-panel summary {
+  color: #294d37;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.theory-panel p,
+.theory-panel li {
+  line-height: 1.6;
+}
+
+.flow-editor h2 {
+  margin-top: 0;
+  color: #294d37;
+}
+
+.flow-editor .graph-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.flow-editor .graph-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.flow-input-table {
+  min-width: 540px;
+  max-width: 760px;
+  margin: 12px auto;
+}
+
+.flow-input-table select,
+.flow-input-table input {
+  width: 100%;
+  min-width: 75px;
+  padding: 7px;
+  border: 1px solid #aebdae;
+  border-radius: 5px;
+  background: white;
+  color: #23332b;
+}
+
+.flow-input-table button {
+  white-space: nowrap;
+}
+
+.flow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.flow-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 14px;
+}
+
+.flow-result-card {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid #c9d4c8;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.flow-result-card h3 {
+  color: #294d37;
+}
+
+.flow-value {
+  font-size: 19px;
+  font-weight: bold;
+}
+
+.metric-line {
+  line-height: 1.5;
+}
+
+.flow-result-table {
+  margin: 12px 0;
+}
+
+.flow-result-table th,
+.flow-result-table td {
+  min-width: 90px;
+  padding: 7px;
+}
+
+.flow-steps {
+  padding: 10px;
+}
+
+.flow-step-list {
+  max-height: 420px;
+  overflow: auto;
+  padding-left: 28px;
+}
+
+.flow-step-list li {
+  margin: 5px 0;
+  line-height: 1.45;
+}
+
+.flow-benchmark-table {
+  min-width: 1100px;
+}
+
+.flow-benchmark-table th,
+.flow-benchmark-table td {
+  padding: 7px;
+}
+
+.max-flow-chart {
+  max-width: 950px;
+}
+
+.application-panel {
+  margin-top: 26px;
+}
+
 .math-function,
 .equation-system-row {
   font-family: "Cambria Math", "Times New Roman", serif;
